@@ -1,0 +1,393 @@
+# Software Requirements Specification
+## Sheet Material Price Tracker
+
+---
+
+## System Design
+
+**Application Type:** Single-page web application (SPA) with server-side API
+- Internal business tool for 1-3 concurrent users
+- Browser-based access (no native apps required)
+- Optimized for desktop/laptop usage (1280px+)
+- Basic responsive fallback for tablets
+
+**Core Capabilities:**
+- Batch price change entry with staging
+- Historical price data storage and retrieval
+- Real-time price calculations
+- Search and filtering
+- CSV export functionality
+- Simple reporting views
+
+---
+
+## Architecture Pattern
+
+**Full-Stack Framework Pattern**
+- Monolithic full-stack application using **Next.js 14+** (App Router)
+- Server-side rendering (SSR) for initial page load
+- Client-side interactivity for form handling and real-time calculations
+- API Routes for backend logic (no separate backend server needed)
+
+**Why This Pattern:**
+- Single codebase reduces complexity
+- Built-in API routing
+- Excellent TypeScript support
+- Easy deployment (Vercel, self-hosted)
+- Strong AI/LLM documentation coverage
+- File-based routing convention
+
+---
+
+## State Management
+
+**Client State (UI):**
+- React hooks (`useState`, `useReducer`) for form and staging area
+- Local component state for dropdowns, date pickers
+- No global state library needed (app is simple enough)
+
+**Server State (Data):**
+- **React Server Components** for data fetching (default in Next.js App Router)
+- Server Actions for mutations (form submissions, deletions)
+- Automatic revalidation after mutations
+
+**Staging Area State:**
+- Array of uncommitted price change entries held in client memory
+- Structure: `{ id: string, productId: number, variantId: number, percentageChange: number, date: string, supplier: string, notes: string }`
+- Persisted to database only on "Save All Changes" action
+
+**Form State:**
+- Controlled inputs with validation
+- Auto-calculation triggers on percentage/product change
+- Date field persists across multiple "Add to List" actions
+
+---
+
+## Data Flow
+
+**Price Entry Flow:**
+1. User selects Product → Variant dropdown populates → Old price fetches from DB
+2. User enters percentage → New price auto-calculates client-side
+3. User clicks "Add to List" → Entry added to staging array (client state)
+4. User clicks "Save All Changes" → Batch insert via Server Action
+5. Database updates → Page revalidates → Recent Activity refreshes
+
+**Search Flow:**
+1. User types in search bar → Debounced API call (after 300ms)
+2. Server queries products, variants, suppliers via LIKE/ILIKE
+3. Results returned → Dropdown displays matches
+4. User clicks result → Navigate to Reports page with pre-filtered query params
+
+**Reports Flow:**
+1. User accesses Reports page → Server Component fetches filtered data
+2. Filter changes → URL params update → Page re-fetches
+3. Export CSV → Client-side generation from displayed data OR server endpoint
+
+**Auto-Calculation Logic:**
+```
+newPrice = oldPrice × (1 + percentageChange / 100)
+Example: £100 × (1 + 5/100) = £105
+```
+
+---
+
+## Technical Stack
+
+**Frontend Framework:**
+- Next.js 14+ (App Router with React Server Components)
+- React 18+
+- TypeScript (strict mode)
+
+**Styling:**
+- Tailwind CSS 3+ (utility-first, matches design system)
+- shadcn/ui components (Radix UI primitives - accessible, customizable)
+- Lucide React (icons)
+
+**Backend/API:**
+- Next.js API Routes (App Router route handlers)
+- Server Actions for mutations
+- Node.js 18+ runtime
+
+**Database:**
+- PostgreSQL 15+ (robust, ACID-compliant)
+- Drizzle ORM (TypeScript-first, lightweight, excellent DX)
+- Connection pooling via `pg-pool`
+
+**Deployment:**
+- Vercel (recommended - zero config for Next.js)
+- Alternative: Docker container on self-hosted VPS
+- Database: Vercel Postgres, Supabase, or self-hosted PostgreSQL
+
+**Development Tools:**
+- TypeScript 5+
+- ESLint + Prettier
+- pnpm (package manager)
+- Drizzle Kit (migrations)
+
+**Key Libraries:**
+- `date-fns` - date manipulation
+- `zod` - schema validation
+- `cmdk` - command menu for search
+- `react-hook-form` - form handling
+- `papaparse` - CSV export
+
+---
+
+## Authentication Process
+
+**Initial Version: No Authentication**
+- Internal tool accessed on company network
+- Trust-based access (URL access = authorized user)
+- No login required
+
+**Future Enhancement (if needed):**
+- Simple password protection via environment variable
+- Or basic auth middleware
+- Or integrate existing company SSO (Google Workspace, Microsoft)
+
+**Session Management:**
+- Not required for MVP (stateless operations)
+- If added: Next-Auth v5 (Auth.js) with session cookies
+
+---
+
+## Route Design
+
+**App Router Structure:**
+```
+/app
+├── page.tsx                    # Main dashboard (/, Entry + Activity)
+├── reports/page.tsx            # Reports view (/reports)
+├── api/
+│   ├── search/route.ts        # GET - Global search
+│   ├── export/route.ts        # GET - CSV export
+│   └── prices/route.ts        # GET - Legacy REST endpoint (optional)
+├── actions/
+│   ├── price-changes.ts       # Server Actions for CRUD
+│   └── products.ts            # Server Actions for product data
+└── layout.tsx                 # Root layout with header
+```
+
+**Public Routes:**
+- `/` - Main dashboard (Entry Zone + Recent Activity)
+- `/reports` - Reports and filtering page
+- `/reports?supplier=Acme&startDate=2024-01-01&endDate=2024-12-31` - Pre-filtered reports
+
+**API Endpoints (Route Handlers):**
+- `GET /api/search?q={query}` - Returns matching products/variants/suppliers
+- `GET /api/export?filters={json}` - Returns CSV file download
+- `GET /api/prices?productId={id}` - Get price history for product (optional)
+
+**Server Actions (called from client components):**
+- `savePriceChanges(entries)` - Batch insert staged entries
+- `deletePriceChange(id)` - Remove individual entry
+- `getProducts()` - Fetch product list for dropdown
+- `getVariants(productId)` - Fetch variants for product
+- `getOldPrice(productId, variantId)` - Fetch most recent price
+
+---
+
+## API Design
+
+**REST-ish Principles (Route Handlers):**
+
+### Search Endpoint
+```typescript
+GET /api/search?q=perspex
+
+Response: {
+  products: [{ id: 1, name: "Clear Perspex" }],
+  variants: [{ id: 5, name: "3mm thickness", productId: 1 }],
+  suppliers: [{ name: "Acme Plastics" }]
+}
+```
+
+### Export Endpoint
+```typescript
+GET /api/export?startDate=2024-01-01&endDate=2024-12-31&supplier=Acme
+
+Response: (CSV file download)
+Headers: Content-Type: text/csv; Content-Disposition: attachment;
+```
+
+**Server Actions (RPC-style):**
+
+### Save Price Changes
+```typescript
+async function savePriceChanges(entries: PriceChangeInput[])
+Returns: { success: boolean, insertedCount: number, errors?: string[] }
+
+Input validation: Zod schema
+Transaction: All-or-nothing batch insert
+```
+
+### Get Old Price
+```typescript
+async function getOldPrice(productId: number, variantId: number)
+Returns: { price: number | null, lastUpdated: Date | null }
+
+Logic: SELECT price FROM price_changes 
+       WHERE productId = ? AND variantId = ? 
+       ORDER BY effectiveDate DESC LIMIT 1
+```
+
+### Get Variants
+```typescript
+async function getVariants(productId: number)
+Returns: Variant[]
+
+Cached: Yes (on-demand revalidation)
+```
+
+**Error Handling:**
+- Server Actions return `{ success: boolean, error?: string }`
+- API Routes return proper HTTP status codes (200, 400, 500)
+- Client shows user-friendly error messages
+
+**Validation:**
+- Zod schemas for all inputs
+- Server-side validation enforced
+- Client-side validation for UX (mirrors server rules)
+
+---
+
+## Database Design ERD
+```
+┌─────────────────────────┐
+│ products                │
+├─────────────────────────┤
+│ id (PK, SERIAL)         │
+│ name (VARCHAR, UNIQUE)  │
+│ category (VARCHAR)      │ ← Optional grouping field
+│ created_at (TIMESTAMP)  │
+└─────────────────────────┘
+           │
+           │ 1:N
+           ▼
+┌─────────────────────────┐
+│ variants                │
+├─────────────────────────┤
+│ id (PK, SERIAL)         │
+│ product_id (FK)         │
+│ name (VARCHAR)          │
+│ created_at (TIMESTAMP)  │
+│                         │
+│ UNIQUE(product_id, name)│
+└─────────────────────────┘
+           │
+           │ 1:N
+           ▼
+┌─────────────────────────────────┐
+│ price_changes                   │
+├─────────────────────────────────┤
+│ id (PK, SERIAL)                 │
+│ product_id (FK, NOT NULL)       │
+│ variant_id (FK, NOT NULL)       │
+│ old_price (NUMERIC(10,2))       │
+│ percentage_change (NUMERIC(6,2))│
+│ new_price (NUMERIC(10,2))       │
+│ effective_date (DATE)           │
+│ supplier (VARCHAR, NULL)        │
+│ notes (TEXT, NULL)              │
+│ created_at (TIMESTAMP)          │
+│                                 │
+│ INDEX(product_id, variant_id)  │
+│ INDEX(effective_date)           │
+│ INDEX(supplier)                 │
+└─────────────────────────────────┘
+```
+
+**Table: products**
+- Stores sheet material types (e.g., "Clear Perspex", "MDF")
+- `name` is unique constraint
+- `category` allows grouping (e.g., "Acrylic", "Wood")
+
+**Table: variants**
+- Stores product variations (e.g., "3mm thickness", "5mm thickness")
+- Foreign key to `products`
+- Unique constraint on (product_id, name) prevents duplicates
+- Cascade delete when product deleted (rare)
+
+**Table: price_changes**
+- Core transaction log - immutable history
+- Foreign keys to both product and variant
+- Stores calculated values (old_price, new_price) for query speed
+- `percentage_change` stored as entered (e.g., 5.00 for +5%)
+- `effective_date` is when price takes effect (not when entered)
+- `created_at` is audit trail (when record created)
+- Never deleted (append-only log)
+
+**Indexes:**
+- Primary keys auto-indexed
+- Composite index on (product_id, variant_id) for "get old price" queries
+- Index on effective_date for date range filtering
+- Index on supplier for supplier reports
+
+**Sample Data:**
+```sql
+-- products
+id=1, name="Clear Perspex", category="Acrylic"
+id=2, name="MDF Sheet", category="Wood"
+
+-- variants  
+id=1, product_id=1, name="3mm thickness"
+id=2, product_id=1, name="5mm thickness"
+id=3, product_id=2, name="12mm standard"
+
+-- price_changes
+id=1, product_id=1, variant_id=1, old_price=45.00, 
+  percentage_change=5.00, new_price=47.25, 
+  effective_date="2024-01-15", supplier="Acme Plastics",
+  notes="Raw material cost increase", created_at="2024-01-10 09:30"
+```
+
+**Drizzle ORM Schema Example:**
+```typescript
+export const products = pgTable('products', {
+  id: serial('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull().unique(),
+  category: varchar('category', { length: 100 }),
+  createdAt: timestamp('created_at').defaultNow()
+});
+
+export const priceChanges = pgTable('price_changes', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').references(() => products.id),
+  variantId: integer('variant_id').references(() => variants.id),
+  oldPrice: numeric('old_price', { precision: 10, scale: 2 }),
+  percentageChange: numeric('percentage_change', { precision: 6, scale: 2 }),
+  newPrice: numeric('new_price', { precision: 10, scale: 2 }),
+  effectiveDate: date('effective_date').notNull(),
+  supplier: varchar('supplier', { length: 255 }),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow()
+});
+```
+
+---
+
+## Additional Implementation Notes
+
+**Migration Strategy:**
+- Use Drizzle Kit for schema migrations
+- Seed script for initial products/variants from existing data
+- Versioned migrations (001_initial_schema.sql, 002_add_category.sql)
+
+**Performance Considerations:**
+- Price history queries limited to recent entries (pagination)
+- Reports page: server-side filtering to limit data transfer
+- Consider materialized view for "total cost impact" if dataset grows large
+
+**Future Scalability:**
+- Current design handles 10,000+ price changes easily
+- Partitioning by year if data exceeds 100,000 entries
+- Read replicas if multiple reporting users hammer database
+
+**Backup Strategy:**
+- Daily automated PostgreSQL dumps
+- Retain 30 days of backups minimum
+- Point-in-time recovery capability
+
+---
+
+This specification provides a complete technical blueprint for AI-assisted development. The chosen stack (Next.js + TypeScript + PostgreSQL + Drizzle) is modern, well-documented, and has excellent AI/LLM training coverage for code generation assistance.

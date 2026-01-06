@@ -1,0 +1,259 @@
+# User Interface Design Document
+## Sheet Material Price Tracker
+
+### Layout Structure
+
+**Single-Page Vertical Layout** with three distinct zones:
+
+1. **Header Zone** (fixed at top, ~80px height)
+   - Application title "Price Tracker" aligned left
+   - Global search bar centered (40% width)
+   - "View Reports" link aligned right
+
+2. **Entry Zone** (~400px height, prominent position below header)
+   - Bordered card/panel with subtle background color to distinguish from content below
+   - Section title "Add Price Changes"
+   - Horizontal batch entry form
+   - Staging area for uncommitted entries
+   - "Save All Changes" action button
+
+3. **Activity Zone** (remaining viewport height, scrollable)
+   - Section title "Recent Activity (Last 30 Days)"
+   - Chronological list of price changes
+   - Pagination at bottom if needed
+
+**Overall page width:** Max 1400px, centered on larger screens with margin auto.
+
+---
+
+### Core Components
+
+**Batch Entry Form Row**
+- Six inline fields with minimal spacing between them
+- Product dropdown (180px width) - searchable/type-ahead
+- Variant dropdown (180px width) - filtered by selected product
+- Percentage change input (100px width) - accepts format: +5, -10, 5%, -10%
+- Date picker (140px width) - defaults to today's date
+- Supplier text input (150px width) - optional
+- Notes text input (250px width) - optional
+- "Add to List" button (100px width) - primary action style
+
+**Staging Area Table**
+- Appears below form after first entry added
+- Columns: Product | Variant | Old Price | % Change | New Price | Date | Supplier | Notes | Actions
+- Old Price displayed in gray (auto-populated from system)
+- New Price displayed in bold with color coding (red for increases, green for decreases, black for no change)
+- Actions column contains small "Edit" and "Remove" icon buttons
+- Maximum height: 300px with vertical scroll if more entries
+- Row hover state for clarity
+
+**Save All Changes Button**
+- Full width of staging area
+- Located immediately below staging table
+- Displays count: "Save All Changes (5 entries)"
+- Disabled state when staging area is empty
+
+**Recent Activity List**
+- Card-based layout, one card per entry
+- Each card shows: Product/Variant name (bold), Old → New price with arrow, Percentage badge, Date, Supplier (if present), Notes preview (truncated)
+- Subtle divider lines between cards
+- Shows 20 entries per page
+
+**Search Bar**
+- Prominent placement in header
+- Placeholder text: "Search products, variants, or suppliers..."
+- Instant search results dropdown appears below on typing
+- Click result navigates to Reports view with pre-filtered results
+
+---
+
+### Interaction Patterns
+
+**Adding Batch Entries**
+1. User fills out form row and clicks "Add to List"
+2. Entry appears in staging table below
+3. Form clears immediately for next entry (except Date which persists)
+4. User repeats for all price changes from emails
+5. User reviews staged entries, edits if needed
+6. User clicks "Save All Changes" once
+7. Success message appears briefly, staged entries clear, Recent Activity updates
+
+**Editing Staged Entry**
+- Click "Edit" icon on staged entry
+- Entry data populates back into form row
+- Entry temporarily removed from staging table
+- User modifies and clicks "Add to List" again
+- Modified entry returns to staging area
+
+**Auto-Calculations**
+- Old Price auto-populates immediately when Product + Variant selected (pulled from most recent saved price)
+- If no historical price exists, shows "—" and allows manual entry
+- New Price calculates in real-time as percentage is typed: `New Price = Old Price × (1 + Percentage/100)`
+- Calculation displays with 2 decimal places, currency symbol (£)
+
+**Product/Variant Dropdowns**
+- Type-ahead filtering (shows matching results after 2 characters typed)
+- Variant dropdown is dependent - only shows variants for selected Product
+- Both support keyboard navigation (arrow keys, enter to select)
+
+**Date Picker**
+- Click field opens calendar overlay
+- Defaults to current date
+- Keyboard input also accepted (DD/MM/YYYY format)
+- Date persists across multiple "Add to List" actions for batch convenience
+
+**Empty States**
+- When no staged entries: Form visible, staging area hidden, button shows "No changes to save"
+- When Recent Activity empty: Shows message "No price changes recorded yet. Add your first entry above."
+
+---
+
+### Visual Design Elements & Color Scheme
+
+**Primary Color Palette**
+- Primary action: `#2563EB` (Blue 600) - buttons, links
+- Success: `#16A34A` (Green 600) - positive changes, success states
+- Warning: `#DC2626` (Red 600) - price increases, destructive actions
+- Neutral gray: `#64748B` (Slate 500) - secondary text
+- Background: `#F8FAFC` (Slate 50) - page background
+- Card/panel: `#FFFFFF` - entry zone, activity cards
+- Borders: `#E2E8F0` (Slate 200) - subtle dividers
+
+**Spacing System**
+- Base unit: 8px
+- Form field spacing: 12px horizontal gap
+- Vertical section spacing: 32px between zones
+- Card padding: 20px
+- Page margins: 24px on sides
+
+**Border & Shadow**
+- Entry zone card: 1px solid border with subtle shadow `0 1px 3px rgba(0,0,0,0.1)`
+- Activity cards: 1px solid border, no shadow
+- Form inputs: 1px solid border `#CBD5E1`, focus state: 2px `#2563EB`
+- Buttons: no border, slight shadow on hover `0 2px 4px rgba(0,0,0,0.1)`
+
+**Visual Hierarchy**
+- Section titles: 18px, semi-bold, `#1E293B` (Slate 800)
+- Form labels: 12px, medium weight, gray
+- Data display: 14-16px depending on importance
+- New price calculations: 20px, bold for emphasis
+
+**Icons**
+- Style: Line-based, minimal (Lucide or Heroicons recommended)
+- Size: 16-20px
+- Used for: Search, Edit, Remove, Calendar, Dropdown arrows
+- Color: Inherit from parent or neutral gray
+
+---
+
+### Mobile, Web App, Desktop Considerations
+
+**Primary Target: Desktop/Laptop (1280px - 1920px)**
+- Optimized for 1440px viewport width
+- Batch entry form displayed in single horizontal row
+- All data columns visible in staging table
+
+**Tablet Landscape (768px - 1279px)**
+- Batch entry form wraps to two rows: 
+  - Row 1: Product, Variant, % Change
+  - Row 2: Date, Supplier, Notes, Button
+- Staging table shows condensed columns (hide Supplier column, combine Old/New price)
+- Recent Activity cards slightly narrower
+
+**Tablet Portrait & Mobile (< 768px)**
+- NOT PRIMARY USE CASE but functional fallback
+- Batch entry form becomes vertical stack (one field per line)
+- Staging area switches to card-based layout instead of table
+- Recent Activity cards full width
+- Search bar moves below title in header
+
+**Web App Considerations**
+- No native app required, works in modern browsers
+- Responsive layout using CSS Grid/Flexbox
+- No special PWA features needed (not used offline)
+- Tested in: Chrome, Firefox, Safari, Edge (latest versions)
+
+**Performance Targets**
+- Initial page load: < 2 seconds
+- Form interaction response: < 100ms
+- Save operation: < 1 second with loading indicator
+
+---
+
+### Typography
+
+**Font Family**
+- Primary: `Inter` or `System UI Stack` (-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif)
+- Fallback: Arial, sans-serif
+- Monospace (for price values): `SF Mono`, `Consolas`, monospace
+
+**Type Scale**
+- Page title: 24px / 1.5 line-height / 600 weight
+- Section headings: 18px / 1.4 line-height / 600 weight
+- Body text: 14px / 1.5 line-height / 400 weight
+- Form labels: 12px / 1.3 line-height / 500 weight
+- Price displays: 16px / 1.4 line-height / 600 weight (monospace)
+- Button text: 14px / 1.2 line-height / 500 weight
+- Helper text: 12px / 1.3 line-height / 400 weight
+
+**Text Colors**
+- Primary text: `#0F172A` (Slate 900)
+- Secondary text: `#64748B` (Slate 500)
+- Link text: `#2563EB` (Blue 600)
+- Error text: `#DC2626` (Red 600)
+- Success text: `#16A34A` (Green 600)
+- Disabled text: `#94A3B8` (Slate 400)
+
+**Font Loading**
+- Use system fonts as primary (no web font loading delay)
+- If using Inter: subset to Latin characters only, preload font file
+
+---
+
+### Accessibility
+
+**Note:** While no specific accessibility requirements were identified, basic standards should be maintained for professional web applications.
+
+**Keyboard Navigation**
+- All interactive elements accessible via Tab key
+- Logical tab order: Header → Form fields left-to-right → Add button → Staged entries → Save button → Recent Activity
+- Enter key submits "Add to List" when focus in form
+- Escape key closes dropdowns and date picker
+
+**Focus Indicators**
+- Visible focus ring on all interactive elements: 2px solid `#2563EB`, 2px offset
+- Never remove outline without replacement
+
+**Color Contrast**
+- All text meets WCAG AA standards (4.5:1 for normal text, 3:1 for large text)
+- Primary text on white: 14:1 ratio
+- Secondary gray on white: 5:1 ratio
+- Do not rely solely on color for price increase/decrease (use arrow icons: ↑ ↓)
+
+**Form Labels & Errors**
+- All form fields have associated labels (can be visually hidden if design requires)
+- Error messages appear below fields, announced to screen readers
+- Required fields indicated with asterisk and aria-required
+
+**Semantic HTML**
+- Use proper heading hierarchy (h1 → h2 → h3)
+- Tables use proper thead, tbody structure
+- Buttons use `<button>` element, not `<div>` with click handlers
+- Forms use `<form>` element with proper submit handling
+
+**Screen Reader Support**
+- Page title: "Price Tracker - Sheet Material Prices"
+- Section landmarks: `<header>`, `<main>`, `<section>` with aria-labels
+- Loading states announced with aria-live regions
+- Staging table row count announced: "5 entries staged"
+
+**Minimum Supported**
+- Font size: No smaller than 12px
+- Touch targets: Minimum 40x40px for mobile views
+- Zoom: Interface remains functional at 200% browser zoom
+
+---
+
+## Implementation Notes
+
+This design prioritizes speed of batch data entry while maintaining clarity and data verification. The single-page approach minimizes navigation overhead, and the staging area provides confidence before committing changes to the database. The interface is intentionally minimal and functional, appropriate for an internal business tool used by 1-3 people.

@@ -1,0 +1,96 @@
+Product Requirements Document: Sheet Material Price Tracker
+1. Elevator Pitch
+A web-based price tracking system for sheet material suppliers that captures ad-hoc price changes, stores historical pricing data, and provides analysis reports to support twice-yearly catalog pricing decisions. The tool eliminates the current problem of scattered email notifications and forgotten pricing rationale by centralizing all price increase/decrease data in one queryable system.
+2. Who is this app for
+
+Primary users: Business managers and high-level decision makers (1-3 people)
+Use case: Tracking supplier price changes for sheet materials (perspex, MDF sheets, etc.)
+Business context: Resource business receiving ad-hoc supplier price updates via email
+
+3. Functional Requirements
+Core Functionality
+
+Price Entry: Manual input of price changes from supplier emails including:
+
+Product name (sheet material type)
+Product variant name
+Percentage increase/decrease (e.g., +5%, -10%)
+Auto-displayed: Old price (from system records)
+Auto-calculated: New price (old price + percentage change)
+Date of change
+Supplier name (optional)
+Notes/reason for change (optional)
+
+
+Data Storage: Maintain complete price history for all sheet material products and variants
+Dual Tracking: Support both:
+
+Individual product-level price tracking
+Category/product-group level aggregation
+
+
+Reporting & Analysis:
+
+Price increase history by supplier
+Price increase history by product/category
+Total cost impact calculations
+Timeline view of all changes
+Export capability for twice-yearly catalog analysis
+
+
+
+Technical Specifications
+
+Web-based application (accessible via browser)
+Alternative consideration: Metabase database interface
+Standalone system (no integration with store/inventory required initially)
+Support for 1-3 concurrent users
+
+4. User Stories
+As a business manager, I want to:
+
+Log a new price change when I receive a supplier email, so I don't lose track of the update
+Enter just the percentage change (matching the supplier email), so data entry is fast and matches my workflow
+See the old price and calculated new price before saving, so I can verify the change is correct
+Add notes about why a price changed, so I remember the context months later
+View all price changes for a specific sheet material, so I can see the trend over time
+See which suppliers have raised prices most frequently, so I can identify cost pressure points
+Filter price changes by date range, so I can analyze a specific period
+Export price data to spreadsheet, so I can use it in my catalog pricing analysis
+Search for a specific product quickly, so I can check its price history
+
+5. User Interface
+Layout
+Simple, functional design optimized for data entry and retrieval:
+Main Dashboard:
+
+Recent price changes list (last 10-20 entries)
+Quick stats: total entries, average increase %, number of suppliers
+Search bar prominently placed at top
+"Add New Price Change" button
+
+Add Price Change Form:
+
+Dropdown/autocomplete: Product name (sheet material)
+Dropdown/autocomplete: Variant name
+Auto-displayed: Current/old price (£) - read-only, from system
+Input: Percentage change (e.g., +5%, -10%)
+Auto-calculated: New price (£) - displayed as you type
+Date picker: Effective date
+Input: Supplier name (optional)
+Text area: Notes/reason
+Save button
+
+Reports View:
+
+Filter sidebar: Date range, supplier, product, category
+Sortable table showing all price changes
+Summary statistics at top
+Export to CSV button
+
+Design Principles:
+
+Clean, minimal interface (not consumer-facing)
+Prioritize speed of data entry
+Clear data hierarchy
+Responsive for desktop/tablet use
